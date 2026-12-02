@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none" role="img" aria-label="Amigo Secreto Festivo por GA Tutoriais">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#991F32" />
+      <stop offset="100%" stop-color="#5E101D" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)" />
+  <rect x="52" y="52" width="1096" height="526" rx="28" fill="#FAF7F0" stroke="#D8B66D" stroke-width="2" />
+  <rect x="68" y="68" width="1064" height="494" rx="20" stroke="#D8B66D" stroke-opacity="0.45" stroke-width="1.5" />
+  <!-- Símbolo central -->
+  <g transform="translate(556, 108)">
+    <rect x="2" y="2" width="84" height="84" rx="24" fill="#991F32" />
+    <rect x="9" y="9" width="70" height="70" rx="18" stroke="#D8B66D" stroke-width="1.8" />
+    <rect x="24" y="42" width="40" height="27" rx="4" fill="#FAF7F0" />
+    <rect x="20" y="33" width="48" height="10" rx="3" fill="#D8B66D" />
+    <rect x="40" y="33" width="8" height="36" fill="#17543B" />
+  </g>
+  <text x="600" y="275" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" fill="#991F32">Amigo Secreto Festivo</text>
+  <line x1="480" y1="305" x2="720" y2="305" stroke="#D8B66D" stroke-width="2" />
+  <text x="600" y="362" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="30" font-weight="500" fill="#202A25">Sorteio online grátis, sem cadastro e com envio fácil pelo WhatsApp</text>
+  <rect x="405" y="408" width="390" height="62" rx="31" fill="#17543B" />
+  <text x="600" y="448" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="24" font-weight="700" fill="#FAF7F0">Abra seu presente secreto</text>
+  <text x="600" y="528" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="600" fill="#4C5A53">por GA Tutoriais</text>
+</svg>

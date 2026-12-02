@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 
+# Cloudflare Wrangler / Local secrets
+.wrangler
+.dev.vars
+
+# Coverage & temp test artifacts
+coverage
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

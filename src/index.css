@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+
+  /* Paleta natalina moderna oficial */
+  --color-wine: #991F32;
+  --color-wine-dark: #7A1626;
+  --color-wine-deep: #5E101D;
+  --color-wine-soft: #FBF2F3;
+
+  --color-pine: #17543B;
+  --color-pine-dark: #113F2C;
+  --color-pine-soft: #EDF4F0;
+
+  --color-gold: #D8B66D;
+  --color-gold-deep: #8C6A24;
+  --color-gold-light: #F3DFAC;
+  --color-gold-soft: #F8F2E3;
+
+  --color-ivory: #FAF7F0;
+  --color-ivory-border: #E6DDD0;
+
+  --color-graphite: #202A25;
+  --color-graphite-muted: #4C5A53;
+
+  --animate-pop: pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  --animate-fade-in: fadeIn 0.35s ease-out forwards;
+
+  @keyframes pop {
+    0% {
+      transform: scale(0.95);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fadeIn {
+    0% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes gentleFloat {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes lidOpen {
+    0% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+    35% {
+      transform: translate(0, -10px) rotate(-4deg);
+    }
+    100% {
+      transform: translate(-10px, -34px) rotate(-18deg);
+      opacity: 0.92;
+    }
+  }
+
+  @keyframes goldenBurst {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 0.95;
+      transform: scale(1.12);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1.25);
+    }
+  }
+
+  @keyframes twinkle {
+    0%, 100% {
+      opacity: 0.45;
+      transform: scale(0.92);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-ivory);
+    color: var(--color-graphite);
+  }
+
+  body {
+    background-color: var(--color-ivory);
+    background-image:
+      radial-gradient(62rem 36rem at 12% -6%, rgba(216, 182, 109, 0.16), transparent 62%),
+      radial-gradient(52rem 32rem at 92% 4%, rgba(23, 84, 59, 0.07), transparent 60%),
+      radial-gradient(48rem 34rem at 50% 108%, rgba(153, 31, 50, 0.07), transparent 62%),
+      linear-gradient(180deg, #FCF9F3 0%, #FAF7F0 52%, #F5F0E6 100%);
+    background-attachment: fixed;
+    color: var(--color-graphite);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .gift-float {
+    animation: gentleFloat 3.6s ease-in-out infinite;
+  }
+
+  .gift-lid {
+    transform-box: fill-box;
+    transform-origin: 25% 85%;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .group:hover .gift-lid,
+  .group:focus-visible .gift-lid {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+
+  .gift-lid-opening {
+    animation: lidOpen 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .gift-glow-opening {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: goldenBurst 0.52s ease-out forwards;
+  }
+
+  .gift-star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: twinkle 2.8s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .gift-float,
+    .gift-star,
+    .gift-lid-opening,
+    .gift-glow-opening {
+      animation: none !important;
+    }
+
+    .group:hover .gift-lid,
+    .group:focus-visible .gift-lid {
+      transform: none !important;
+    }
+  }
+}

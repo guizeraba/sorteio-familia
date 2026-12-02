@@ -3,85 +3,98 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Amigo Secreto Festivo</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Helvetica', 'Arial', 'sans-serif'],
-            },
-            colors: {
-              page: {
-                bg: '#f0f2f6',
-                dot: '#c7d2fe',
-              },
-              festive: {
-                red: '#d42f2f',
-                redDark: '#b71c1c',
-                green: '#2e7d32',
-                greenLight: '#388e3c',
-                greenDark: '#1b5e20',
-                gold: '#ffd700',
-              }
-            },
-            animation: {
-              'bounce-slow': 'bounce 3s infinite',
-              'pop': 'pop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
-              'fade-in': 'fadeIn 0.5s ease-out forwards',
-            },
-            keyframes: {
-              pop: {
-                '0%': { transform: 'scale(0.8)', opacity: '0' },
-                '100%': { transform: 'scale(1)', opacity: '1' },
-              },
-              fadeIn: {
-                '0%': { opacity: '0', transform: 'translateY(10px)' },
-                '100%': { opacity: '1', transform: 'translateY(0)' },
-              }
+    <title>Amigo Secreto Festivo — Sorteio Online Grátis pelo WhatsApp</title>
+    <meta
+      name="description"
+      content="Organize seu Amigo Secreto online gratuitamente e sem cadastro. Sorteio justo em ciclo único com links individuais protegidos para enviar no WhatsApp e revelação interativa."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#991F32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Open Graph / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Amigo Secreto Festivo — GA Tutoriais" />
+    <meta property="og:title" content="Amigo Secreto Festivo — Sorteio Online Grátis" />
+    <meta
+      property="og:description"
+      content="Faça seu sorteio de Amigo Secreto à distância sem cadastro. Envie cada link pelo WhatsApp e descubra quem você tirou abrindo a caixa de presente!"
+    />
+    <meta property="og:image" content="/og-image.svg" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Amigo Secreto Festivo — Sorteio Online Grátis" />
+    <meta
+      name="twitter:description"
+      content="Sorteio de Amigo Secreto grátis, sem cadastro, com envio fácil pelo WhatsApp e proteção do sigilo."
+    />
+    <meta name="twitter:image" content="/og-image.svg" />
+
+    <!-- Dados estruturados (SEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Amigo Secreto Festivo",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "pt-BR",
+            "isAccessibleForFree": true,
+            "description": "Aplicativo gratuito para realizar sorteio de Amigo Secreto online sem cadastro, com links individuais protegidos para envio pelo WhatsApp.",
+            "creator": {
+              "@type": "Organization",
+              "name": "GA Tutoriais",
+              "url": "https://www.youtube.com/@gatutoriais2"
             }
           },
-        },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "O organizador consegue saber quem tirou quem?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Não. O sorteio é feito no servidor em ciclo único com aleatoriedade segura e a lista preserva a ordem digitada, usando links opacos."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Preciso criar conta ou informar e-mail dos participantes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Não. Basta informar um nome por linha, sortear e enviar cada link individual pelo WhatsApp ou copiando o endereço."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Por quanto tempo os links ficam ativos?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "O organizador escolhe entre 15, 30 ou 60 dias de validade (padrão de 30 dias), podendo também excluir o sorteio imediatamente quando quiser."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
-    <style>
-      body {
-        background-color: #f0f2f6;
-        background-image: radial-gradient(#c7d2fe 1px, #f0f2f6 1px);
-        background-size: 20px 20px;
-        color: #333;
-      }
-      /* Custom Scrollbar for a cleaner look */
-      ::-webkit-scrollbar {
-        width: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #f1f1f1;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #c1c1c1;
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #a8a8a8;
-      }
-    </style>
-  <script type="importmap">
-{
-  "imports": {
-    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.556.0",
-    "react/": "https://aistudiocdn.com/react@^19.2.1/",
-    "react": "https://aistudiocdn.com/react@^19.2.1",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
-    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1",
-    "vite": "https://aistudiocdn.com/vite@^7.2.6"
-  }
-}
-</script>
-</head>
+  </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/index.tsx"></script>
+    <noscript>
+      <main style="max-width: 640px; margin: 40px auto; padding: 24px; font-family: sans-serif; background: #fff; border-radius: 12px;">
+        <h1>Amigo Secreto Festivo</h1>
+        <p>
+          Organize seu sorteio de Amigo Secreto à distância gratuitamente, sem cadastro e com envio
+          fácil pelo WhatsApp. Ative o JavaScript no seu navegador para criar ou abrir um sorteio.
+        </p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

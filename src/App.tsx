@@ -54,6 +54,7 @@ function parseHashRoute(hash: string): { route: AppRoute; invalidLink: boolean }
 export const App: React.FC = () => {
   const [route, setRoute] = useState<AppRoute>({ kind: 'home' });
   const [invalidNotice, setInvalidNotice] = useState<string | null>(null);
+  const [hasActiveDraw, setHasActiveDraw] = useState(false);
 
   const syncFromHash = useCallback(() => {
     const { route: parsed, invalidLink } = parseHashRoute(window.location.hash);
@@ -89,7 +90,11 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen font-sans flex flex-col items-center px-3.5 py-6 sm:px-6 sm:py-10">
-      <main className="w-full max-w-2xl flex-1 flex flex-col items-center justify-center">
+      <main
+        className={`w-full flex-1 flex flex-col items-center justify-center ${
+          route.kind === 'home' && hasActiveDraw ? 'max-w-2xl lg:max-w-[940px]' : 'max-w-2xl'
+        }`}
+      >
         {route.kind === 'privacy' && <PrivacyPolicy onBack={navigateHome} />}
 
         {route.kind === 'home' && (
@@ -99,8 +104,9 @@ export const App: React.FC = () => {
               onClearInitialNotice={() => setInvalidNotice(null)}
               onOpenPrivacy={openPrivacy}
               onNavigateHome={navigateHome}
+              onActiveDrawChange={setHasActiveDraw}
             />
-            <SeoContent />
+            {!hasActiveDraw && <SeoContent />}
           </>
         )}
 

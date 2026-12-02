@@ -58,6 +58,14 @@ export const ParticipantReveal: React.FC<ParticipantRevealProps> = (props) => {
     setIsOpening(false);
   };
 
+  const trimmedReceiverLength = receiverName.trim().length;
+  const receiverNameSizeClass =
+    trimmedReceiverLength > 26
+      ? 'text-[1.9rem] min-[360px]:text-[2.15rem] sm:text-[2.9rem] leading-[1.14]'
+      : trimmedReceiverLength > 14
+        ? 'text-[2.4rem] min-[360px]:text-[2.75rem] sm:text-[3.75rem] leading-[1.1]'
+        : 'text-[3.2rem] min-[360px]:text-[3.65rem] sm:text-[4.85rem] leading-[1.05]';
+
   return (
     <div className="w-full space-y-5 animate-pop">
       {isLegacy && (
@@ -164,7 +172,9 @@ export const ParticipantReveal: React.FC<ParticipantRevealProps> = (props) => {
             </p>
 
             {/* Apresentação valorizada do nome sorteado */}
-            <h1 className="font-display text-3xl sm:text-5xl font-bold text-gold-light drop-shadow-[0_3px_14px_rgba(0,0,0,0.32)] break-words [overflow-wrap:anywhere] max-w-full leading-[1.15] my-1">
+            <h1
+              className={`font-display font-bold text-gold-light tracking-[-0.015em] drop-shadow-[0_4px_18px_rgba(0,0,0,0.38)] break-words [overflow-wrap:anywhere] max-w-full my-1.5 ${receiverNameSizeClass}`}
+            >
               {receiverName}
             </h1>
 

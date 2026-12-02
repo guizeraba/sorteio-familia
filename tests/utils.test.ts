@@ -86,8 +86,8 @@ describe('WhatsApp links, local backup/recovery, and manual sent tracking', () =
       receiver: 'Pedrinho',
       eventTitle: 'Natal',
     });
-    const url = buildParticipantUrl('https://amigo-secreto-festivo.pages.dev', payload);
-    expect(url).toBe(`https://amigo-secreto-festivo.pages.dev/#/r/${payload}`);
+    const url = buildParticipantUrl('https://amigosecretofestivo.pages.dev', payload);
+    expect(url).toBe(`https://amigosecretofestivo.pages.dev/#/r/${payload}`);
 
     const href = buildParticipantWhatsAppHref('Tia Ana', url, 'Natal');
     expect(href.startsWith('https://wa.me/?text=')).toBe(true);
@@ -146,7 +146,7 @@ describe('public gift suggestions & affiliate safety configuration', () => {
     expect(PUBLIC_AFFILIATE_OFFERS_ENABLED).toBe(false);
     expect(areAffiliateOffersVisible('127.0.0.1')).toBe(true);
     expect(areAffiliateOffersVisible('localhost')).toBe(true);
-    expect(areAffiliateOffersVisible('amigo-secreto-festivo.pages.dev')).toBe(false);
+    expect(areAffiliateOffersVisible('amigosecretofestivo.pages.dev')).toBe(false);
     expect(areAffiliateOffersVisible('')).toBe(false);
 
     expect(AFFILIATE_ADVERTISING_NOTICE).toBe(

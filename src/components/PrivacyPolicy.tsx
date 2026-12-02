@@ -121,9 +121,9 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBack }) => {
               fragmento <code>#</code> dos links.
             </p>
             <p>
-              Após a revelação, exibimos uma seção pública de sugestões de presentes por faixa de
-              valor. Caso ofertas comerciais de afiliados sejam ativadas futuramente, elas terão
-              aviso claro de publicidade e não utilizarão nenhum dado do seu sorteio.
+              Disponibilizamos uma página pública de sugestões de presentes por faixa de valor com
+              links de afiliados e aviso claro de publicidade, sem utilizar ou transmitir nenhum
+              dado do seu sorteio.
             </p>
           </section>
 

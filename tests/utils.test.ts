@@ -7,6 +7,13 @@ import {
   isValidAffiliateUrl,
   PUBLIC_AFFILIATE_OFFERS_ENABLED,
 } from '../src/config/affiliates';
+import {
+  canDisplayProductPhoto,
+  CATALOG_FILTERS,
+  CATALOG_PRODUCTS,
+  getValidCatalogProducts,
+  isValidLocalProductImage,
+} from '../src/config/catalog';
 import { decodeStaticRevealPayload, encodeStaticRevealPayload } from '../src/utils/staticLink';
 import {
   clearLocalDraw,
@@ -94,6 +101,9 @@ describe('WhatsApp links, local backup/recovery, and manual sent tracking', () =
     const decoded = decodeURIComponent(href.slice('https://wa.me/?text='.length));
     expect(decoded).toContain('Olá, Tia Ana!');
     expect(decoded).toContain(url);
+    expect(decoded.toLowerCase()).not.toContain('meli.la');
+    expect(decoded.toLowerCase()).not.toContain('mercadolivre');
+    expect(decoded.toLowerCase()).not.toContain('presentes');
   });
 
   it('saves, exports, validates, restores, and clears local draw backups with manual sent state', () => {
@@ -142,12 +152,12 @@ describe('WhatsApp links, local backup/recovery, and manual sent tracking', () =
 });
 
 describe('public gift suggestions & affiliate safety configuration', () => {
-  it('keeps public affiliate activation off while enabling local evaluation for the 4 official links', () => {
-    expect(PUBLIC_AFFILIATE_OFFERS_ENABLED).toBe(false);
+  it('enables public affiliate offers for the 4 official links with valid safety guards', () => {
+    expect(PUBLIC_AFFILIATE_OFFERS_ENABLED).toBe(true);
     expect(areAffiliateOffersVisible('127.0.0.1')).toBe(true);
     expect(areAffiliateOffersVisible('localhost')).toBe(true);
-    expect(areAffiliateOffersVisible('amigosecretofestivo.pages.dev')).toBe(false);
-    expect(areAffiliateOffersVisible('')).toBe(false);
+    expect(areAffiliateOffersVisible('amigosecretofestivo.pages.dev')).toBe(true);
+    expect(areAffiliateOffersVisible('')).toBe(true);
 
     expect(AFFILIATE_ADVERTISING_NOTICE).toBe(
       'Publicidade: podemos receber uma comissão pelas compras realizadas por esses links.'
@@ -172,5 +182,68 @@ describe('public gift suggestions & affiliate safety configuration', () => {
     expect(isValidAffiliateUrl('https://localhost/oferta')).toBe(false);
     expect(isValidAffiliateUrl('https://127.0.0.1/oferta')).toBe(false);
     expect(isValidAffiliateUrl('javascript:alert(1)')).toBe(false);
+  });
+
+  it('validates centralized individual product catalog separately from collections', () => {
+    expect(CATALOG_FILTERS.map((f) => f.label)).toEqual([
+      'Todos',
+      'Até R$ 30',
+      'Até R$ 50',
+      'Até R$ 100',
+      'Criativos',
+    ]);
+
+    const allProducts = getValidCatalogProducts('all');
+    expect(allProducts).toHaveLength(12);
+    expect(getValidCatalogProducts('ate-30')).toHaveLength(3);
+    expect(getValidCatalogProducts('ate-50')).toHaveLength(3);
+    expect(getValidCatalogProducts('ate-100')).toHaveLength(3);
+    expect(getValidCatalogProducts('criativos')).toHaveLength(3);
+
+    const mug = CATALOG_PRODUCTS.find((p) => p.id === 'caneca');
+    expect(mug).toBeDefined();
+    expect(mug?.name).toBe('Caneca personalizada de porcelana');
+    expect(mug?.category).toBe('ate-30');
+    expect(mug?.affiliateUrl).toBe('https://meli.la/1DGnaJW');
+
+    // Individual product URLs must be unique and not collide with the 4 collection URLs
+    const collectionUrls = new Set(GIFT_CATEGORIES.map((c) => c.url));
+    const uniqueProductUrls = new Set<string>();
+    for (const product of allProducts) {
+      expect(collectionUrls.has(product.affiliateUrl)).toBe(false);
+      expect(uniqueProductUrls.has(product.affiliateUrl)).toBe(false);
+      uniqueProductUrls.add(product.affiliateUrl);
+    }
+
+    // Images supplied by owner are explicitly marked unverified-owner-authorized (not falsely confirmed),
+    // while pending images remain blocked on public hosts.
+    expect(mug?.imagePermission).toBe('unverified-owner-authorized');
+    expect(canDisplayProductPhoto(mug!, '127.0.0.1')).toBe(true);
+    expect(canDisplayProductPhoto(mug!, 'amigosecretofestivo.pages.dev')).toBe(true);
+    expect(
+      canDisplayProductPhoto(
+        { imageSrc: '/produtos/caneca.webp', imagePermission: 'pending' },
+        '127.0.0.1'
+      )
+    ).toBe(true);
+    expect(
+      canDisplayProductPhoto(
+        { imageSrc: '/produtos/caneca.webp', imagePermission: 'pending' },
+        'amigosecretofestivo.pages.dev'
+      )
+    ).toBe(false);
+    expect(
+      canDisplayProductPhoto(
+        { imageSrc: '/produtos/caneca.webp', imagePermission: 'confirmed' },
+        'amigosecretofestivo.pages.dev'
+      )
+    ).toBe(true);
+
+    // Local product image validator rejects external URLs and path traversal
+    expect(isValidLocalProductImage('/produtos/caneca.jpg')).toBe(true);
+    expect(isValidLocalProductImage('/produtos/item.webp')).toBe(true);
+    expect(isValidLocalProductImage('https://externo.com/foto.jpg')).toBe(false);
+    expect(isValidLocalProductImage('/produtos/../segredo.jpg')).toBe(false);
+    expect(isValidLocalProductImage(undefined)).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { LegacySecret, StaticRevealData } from '@shared/types';
 import { AdminPanel } from './components/AdminPanel';
 import { Footer } from './components/Footer';
+import { GiftIdeasPage } from './components/GiftIdeasPage';
 import { ParticipantReveal } from './components/ParticipantReveal';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { SeoContent } from './components/SeoContent';
@@ -12,13 +13,18 @@ type AppRoute =
   | { kind: 'home' }
   | { kind: 'participant'; data: StaticRevealData }
   | { kind: 'legacy'; data: LegacySecret }
-  | { kind: 'privacy' };
+  | { kind: 'privacy' }
+  | { kind: 'gifts' };
 
 function parseHashRoute(hash: string): { route: AppRoute; invalidLink: boolean } {
   const normalized = hash.replace(/^#/, '');
 
   if (normalized === '/privacidade' || normalized === 'privacidade') {
     return { route: { kind: 'privacy' }, invalidLink: false };
+  }
+
+  if (normalized === '/presentes' || normalized === 'presentes') {
+    return { route: { kind: 'gifts' }, invalidLink: false };
   }
 
   const revealMatch = normalized.match(/^\/?r\/([^/?#]+)/);
@@ -55,9 +61,14 @@ export const App: React.FC = () => {
   const [route, setRoute] = useState<AppRoute>({ kind: 'home' });
   const [invalidNotice, setInvalidNotice] = useState<string | null>(null);
   const [hasActiveDraw, setHasActiveDraw] = useState(false);
+  const previousNonGiftHashRef = useRef<string | null>(null);
 
   const syncFromHash = useCallback(() => {
-    const { route: parsed, invalidLink } = parseHashRoute(window.location.hash);
+    const currentHash = window.location.hash;
+    const { route: parsed, invalidLink } = parseHashRoute(currentHash);
+    if (parsed.kind !== 'gifts') {
+      previousNonGiftHashRef.current = currentHash;
+    }
     setRoute(parsed);
     if (invalidLink) {
       setInvalidNotice(
@@ -84,18 +95,34 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const navigateBackFromGifts = useCallback(() => {
+    const prevHash = previousNonGiftHashRef.current;
+    if (prevHash && prevHash !== '#/presentes' && prevHash !== '#presentes') {
+      window.location.hash = prevHash;
+    } else {
+      navigateHome();
+    }
+  }, [navigateHome]);
+
   const openPrivacy = useCallback(() => {
     window.location.hash = '/privacidade';
   }, []);
 
+  const mainWidthClass =
+    route.kind === 'gifts'
+      ? 'max-w-2xl lg:max-w-[1120px]'
+      : route.kind === 'home' && hasActiveDraw
+        ? 'max-w-2xl lg:max-w-[940px]'
+        : 'max-w-2xl';
+
   return (
     <div className="min-h-screen font-sans flex flex-col items-center px-3.5 py-6 sm:px-6 sm:py-10">
-      <main
-        className={`w-full flex-1 flex flex-col items-center justify-center ${
-          route.kind === 'home' && hasActiveDraw ? 'max-w-2xl lg:max-w-[940px]' : 'max-w-2xl'
-        }`}
-      >
+      <main className={`w-full flex-1 flex flex-col items-center justify-center ${mainWidthClass}`}>
         {route.kind === 'privacy' && <PrivacyPolicy onBack={navigateHome} />}
+
+        {route.kind === 'gifts' && (
+          <GiftIdeasPage onBack={navigateBackFromGifts} onNavigateHome={navigateHome} />
+        )}
 
         {route.kind === 'home' && (
           <>

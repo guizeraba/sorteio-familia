@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Info, Loader2, Lock, RotateCcw } from 'lucide-react';
+import { ArrowRight, Gift, Info, Loader2, Lock, RotateCcw } from 'lucide-react';
 import type { LegacySecret, StaticRevealData } from '@shared/types';
+import { areAffiliateOffersVisible } from '../config/affiliates';
 import { BrandMark } from './BrandMark';
 import { FestiveGiftBox } from './FestiveGiftBox';
-import { GiftIdeasSlot } from './GiftIdeasSlot';
 
 type ParticipantRevealProps =
   | {
@@ -204,8 +204,44 @@ export const ParticipantReveal: React.FC<ParticipantRevealProps> = (props) => {
         </div>
       )}
 
-      {/* Seção pública de sugestões de presentes acessível após a revelação */}
-      {isOpened && <GiftIdeasSlot />}
+      {/* Direcionamento para a página pública de presentes sem transmitir dados do sorteio */}
+      {isOpened && areAffiliateOffersVisible() && (
+        <section
+          aria-labelledby="reveal-gift-ideas-heading"
+          className="w-full bg-white rounded-3xl border border-ivory-border shadow-[0_10px_28px_rgba(32,42,37,0.06)] overflow-hidden animate-fade-in"
+        >
+          <div
+            aria-hidden="true"
+            className="h-1 w-full bg-gradient-to-r from-pine via-gold to-wine"
+          />
+          <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gold-soft border border-gold/45 text-gold-deep flex items-center justify-center shrink-0 mt-0.5">
+                <Gift className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id="reveal-gift-ideas-heading"
+                  className="font-display text-lg sm:text-xl font-bold text-graphite leading-snug"
+                >
+                  Já escolheu o presente?
+                </h2>
+                <p className="text-xs sm:text-sm text-graphite-muted mt-0.5 leading-relaxed">
+                  Confira nossas sugestões por faixa de valor na página pública de presentes.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="#/presentes"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-2xl bg-pine hover:bg-pine-dark text-ivory font-bold text-sm whitespace-nowrap shadow-[0_6px_16px_rgba(23,84,59,0.2)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-pine/30"
+            >
+              Ver sugestões de presentes
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+      )}
     </div>
   );
 };

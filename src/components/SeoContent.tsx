@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronDown, Gift, Lock, Send } from 'lucide-react';
+import { areAffiliateOffersVisible } from '../config/affiliates';
 
 const FAQ_ITEMS = [
   {
@@ -102,6 +103,19 @@ export const SeoContent: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {/* Acesso discreto à página pública de sugestões de presentes */}
+      {areAffiliateOffersVisible() && (
+        <div className="flex justify-center">
+          <a
+            href="#/presentes"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white/85 hover:bg-white border border-ivory-border shadow-[0_3px_10px_rgba(32,42,37,0.04)] text-xs sm:text-[13px] font-semibold text-graphite hover:text-pine transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine"
+          >
+            <Gift className="w-3.5 h-3.5 text-gold-deep shrink-0" aria-hidden="true" />
+            Ver sugestões de presentes
+          </a>
+        </div>
+      )}
     </section>
   );
 };

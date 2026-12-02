@@ -8,9 +8,9 @@ export interface GiftOfferCategory {
 
 /**
  * Ativação pública das ofertas de afiliado.
- * Mantida `false` até autorização final para publicação em produção.
+ * Ativada após cadastro oficial do endereço no perfil de afiliados do Mercado Livre.
  */
-export const PUBLIC_AFFILIATE_OFFERS_ENABLED = false;
+export const PUBLIC_AFFILIATE_OFFERS_ENABLED = true;
 
 /**
  * Aviso obrigatório de publicidade e variação de preço/disponibilidade.

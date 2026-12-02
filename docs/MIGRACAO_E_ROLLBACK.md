@@ -1,45 +1,29 @@
-# Estratégia de Migração (v2.2 -> v3.0) e Procedimento de Rollback
+# Hospedagem Estática na Cloudflare Pages, Métricas e Migração
 
-## 1. Preservação da Versão 2.2 e da Branch `main`
+## 1. Hospedagem Gratuita na Cloudflare Pages (Zero Backend)
 
-- A branch `main` (commit `a809741`, v2.2) e o site publicado em `https://meu-amigo-secreto-facil.vercel.app/` permanecem intactos durante todo o desenvolvimento e validação na branch `feat/v3-cloudflare-security`.
-- Antes de qualquer merge futuro para `main`, recomenda-se criar a tag `v2.2-stable` em `a809741`.
+A versão `v3-static` gera apenas arquivos estáticos em `dist/` (sem Workers, sem D1, sem Cron e sem variáveis secretas).
 
----
+- **Build command:** `npm run build`
+- **Build output directory:** `dist`
+- **Cabeçalhos de segurança e cache:** aplicados automaticamente via `public/_headers` (copiado para `dist/_headers`), incluindo CSP restritiva, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e cache imutável em `/assets/*`.
+- **Cotas Cloudflare Pages Free:** requisições estáticas e largura de banda **ilimitadas**, com permissão para uso comercial futuro (ex.: ativação de afiliados quando autorizada).
 
-## 2. Transição do Endereço Antigo (Vercel) para Cloudflare (`workers.dev`)
+## 2. Métricas de Visitas Sem Dados dos Sorteios
 
-### Fase A — Publicação Paralela (Zero Downtime)
-1. Provisionar o banco D1 (`amigo-secreto-db`) na Cloudflare, atualizar `database_id` no `wrangler.jsonc` e aplicar `migrations/0001_init.sql` em produção.
-2. Configurar o segredo `APP_SECRET` (mínimo 32 bytes aleatórios de alta entropia) via `npx wrangler secret put APP_SECRET`.
-3. Publicar a v3.0 no endereço gratuito `https://<projeto>.workers.dev` e validar criação, pré-visualização, abertura da caixa, recuperação, exclusão, headers HTTP e preview no WhatsApp.
-4. Manter `https://meu-amigo-secreto-facil.vercel.app/` acessível durante a janela de transição para não interromper sorteios v2.2 eventualmente em andamento.
+- No painel do projeto na Cloudflare Pages, é possível ativar **Cloudflare Web Analytics** (gratuito e sem cookies) com 1 clique.
+- Enquanto o analytics permanecer desativado, o arquivo `public/_headers` mantém `script-src 'self'` e `connect-src 'self'` sem origens externas. Ao ativar o Cloudflare Web Analytics em produção, basta acrescentar `https://static.cloudflareinsights.com` em `script-src` e `https://cloudflareinsights.com` em `connect-src`.
+- Como os links individuais usam exclusivamente o fragmento `#` (`#/r/...` e `#/?secret=...`), os nomes e resultados dos sorteios **nunca** são enviados ao servidor nem registrados nas métricas de acesso.
 
-### Fase B — Preservação dos Links Antigos (`#/?secret=...`)
-- Links antigos gerados na v1/v2 têm o formato `https://meu-amigo-secreto-facil.vercel.app/#/?secret=<base64>`.
-- Como o parâmetro fica no fragmento `#` (que **não** é enviado em requisições HTTP ao servidor), qualquer redirecionamento do domínio antigo para o novo endereço deve ser **HTTP 301/308 simples** (os navegadores modernos preservam o `#fragment` automaticamente em redirecionamentos 301/308 quando o `Location` de destino não define outro fragmento) **ou** um banner discreto na v2.2 direcionando novos sorteios para a v3.0.
-- Na v3.0, o roteador em `src/App.tsx` + `src/utils/legacySecret.ts` continua abrindo links `#/?secret=<base64>` válidos com validação estrita e aviso claro de compatibilidade (sem atribuir a eles as garantias de segurança da v3.0).
+## 3. Transição da Vercel (v2.2) e Preservação de Links Antigos
 
----
+- A branch `main` (v2.2) e a versão publicada em `https://meu-amigo-secreto-facil.vercel.app/` permanecem intactas até sua aprovação final.
+- A versão `v3-static` mantém compatibilidade integral de leitura para links antigos (`#/?secret=...`) com validação estrita contra payloads malformados.
+- Caso decida redirecionar o endereço antigo da Vercel no futuro, um redirecionamento HTTP 301/308 simples sem fragmento no destino preserva o `#fragment` nos navegadores modernos.
 
-## 3. Procedimento de Rollback Preservando Sorteios v3.0
+## 4. Rollback e Preservação de Branches
 
-Qualquer rollback de código após a publicação da v3.0 **nunca deve apagar ou recriar o banco D1 nem reverter migrations de forma destrutiva**, garantindo que todos os sorteios v3.0 ativos e seus links `#/r/<token>` e `#/o/<token>` continuem válidos.
-
-### Regra de Ouro para Migrations D1
-- Todas as migrations em `migrations/` devem ser **estritamente aditivas** (ex.: novas colunas opcionais com `DEFAULT`, novos índices, novas tabelas).
-- Nunca executar `DROP TABLE`, `DROP COLUMN` ou rotação não planejada de `APP_SECRET` durante um deploy com sorteios ativos.
-
-### Passo a Passo de Rollback
-1. **Rollback imediato do Worker/Frontend (segundos, preservando 100% dos sorteios v3.0):**
-   ```bash
-   npx wrangler deployments list
-   npx wrangler rollback
-   ```
-   O `wrangler rollback` retorna instantaneamente o Worker e os Static Assets para a revisão anterior mantendo o mesmo banco D1 e o mesmo `APP_SECRET`, preservando integralmente todos os sorteios v3.0 já emitidos.
-2. **Rollback no Git:**
-   - Criar commit de reversão (`git revert <sha>`) em vez de reescrever histórico da `main`.
-3. **Recuperação pontual do banco D1 (somente em caso de corrupção acidental):**
-   - Utilizar **Cloudflare D1 Time Travel** (`wrangler d1 time-travel info/restore`, retenção de até 7 dias no plano Free) para restaurar o estado exato anterior ao incidente.
-4. **Contingência extrema (indisponibilidade da v3.0 antes da desativação da Vercel):**
-   - Enquanto a v2.2 permanecer ativa na Vercel, novos sorteios podem ser temporariamente direcionados para a v2.2 sem afetar o banco D1 da v3.0, que permanecerá intacto até a normalização.
+- **Branch `main`:** preserva a v2.2 original (`a809741`).
+- **Branch `backup/v3-worker-d1`:** preserva localmente a arquitetura completa v3.0 com Cloudflare Workers + D1 e design refinado (`c54b92b`), sem credenciais.
+- **Branch `v3-static`:** versão final 100% estática.
+- **Rollback na Cloudflare Pages:** instantâneo via *Deployments -> Rollback* no painel, sem perda de dados ou migrações de banco.

@@ -5,23 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:worker": "wrangler dev --port 8787",
     "build": "vite build",
-    "preview": "wrangler dev --port 8787",
-    "db:migrate:local": "wrangler d1 migrations apply amigo-secreto-db --local",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource/fraunces": "^5.3.0",
-    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/fraunces": "^5.2.9",
+    "@fontsource/plus-jakarta-sans": "^5.2.9",
     "lucide-react": "^0.556.0",
     "react": "^19.2.1",
     "react-dom": "^19.2.1"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261129.1",
     "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^22.14.0",
     "@types/react": "^19.2.0",
@@ -30,7 +27,6 @@
     "tailwindcss": "^4.1.0",
     "typescript": "~5.8.2",
     "vite": "^6.4.0",
-    "vitest": "^3.2.0",
-    "wrangler": "^4.45.0"
+    "vitest": "^3.2.0"
   }
 }

@@ -1,20 +1,15 @@
-import type { AllowedTtlDays } from '@shared/types';
-
 export const APP_NAME = 'Amigo Secreto Festivo';
-export const APP_VERSION = '3.0.0';
+export const APP_VERSION = '3.0.0-static';
 
-/**
- * Affiliate monetization feature flag — intentionally disabled in v3.0.
- * When enabled in a future release, GiftIdeasSlot renders curated gift links
- * with rel="noopener noreferrer sponsored" and an explicit disclosure notice.
- */
-export const SHOW_AFFILIATE_SLOTS = false;
-
+export const PUBLIC_IDENTITY = 'GA Tutoriais';
+export const CONTACT_EMAIL = 'acessoriagatutoriais@gmail.com';
 export const GA_TUTORIAIS_LABEL = 'GA Tutoriais';
 export const GA_TUTORIAIS_URL = 'https://www.youtube.com/@gatutoriais2';
 
-export const TTL_OPTIONS: readonly { value: AllowedTtlDays; label: string }[] = [
-  { value: 15, label: '15 dias' },
-  { value: 30, label: '30 dias (padrão)' },
-  { value: 60, label: '60 dias' },
-];
+/**
+ * Métricas de visita (Cloudflare Web Analytics: gratuito e sem cookies).
+ * Mantido desativado localmente (string vazia). Ao ativar no painel da Cloudflare Pages,
+ * apenas pageviews agregados do domínio são contabilizados; o fragmento `#` dos links
+ * nunca é enviado nem registrado.
+ */
+export const CLOUDFLARE_ANALYTICS_TOKEN = '';

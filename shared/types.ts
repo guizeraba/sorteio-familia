@@ -1,56 +1,25 @@
-export type AllowedTtlDays = 15 | 30 | 60;
-
-export interface CreateDrawRequest {
-  names: string[];
-  eventTitle?: string;
-  ttlDays?: AllowedTtlDays;
-}
-
-export interface OrganizerParticipantLink {
+export interface StaticParticipantLink {
   displayOrder: number;
   name: string;
-  token: string;
+  payload: string;
 }
 
-export interface CreateDrawResponse {
-  drawId: string;
-  organizerToken: string;
-  eventTitle: string | null;
-  expiresAt: number;
-  removedDuplicatesCount: number;
-  participants: OrganizerParticipantLink[];
-}
-
-export interface RecoverDrawResponse {
-  drawId: string;
-  eventTitle: string | null;
-  expiresAt: number;
-  participants: OrganizerParticipantLink[];
-}
-
-export interface RevealPreviewResponse {
-  giver: string;
-  eventTitle: string | null;
-  expiresAt: number;
-}
-
-export interface RevealResultResponse {
+export interface StaticRevealData {
   giver: string;
   receiver: string;
   eventTitle: string | null;
-  expiresAt: number;
 }
 
-export interface DeleteDrawResponse {
-  deleted: true;
+export interface LocalDrawBackup {
+  version: 3;
+  drawId: string;
+  eventTitle: string | null;
+  createdAt: number;
+  participants: StaticParticipantLink[];
+  sentOrders: number[];
 }
 
 export interface LegacySecret {
   giver: string;
   receiver: string;
-}
-
-export interface ApiErrorResponse {
-  error: string;
-  code: string;
 }

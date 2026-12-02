@@ -32,7 +32,13 @@ export function decodeLegacySecret(rawSecret: string): LegacySecret | null {
     }
 
     const candidate = parsed as Record<string, unknown>;
-    if (typeof candidate.giver !== 'string' || typeof candidate.receiver !== 'string') {
+    const hasOwn = Object.prototype.hasOwnProperty;
+    if (
+      !hasOwn.call(candidate, 'giver') ||
+      !hasOwn.call(candidate, 'receiver') ||
+      typeof candidate.giver !== 'string' ||
+      typeof candidate.receiver !== 'string'
+    ) {
       return null;
     }
 
@@ -43,7 +49,8 @@ export function decodeLegacySecret(rawSecret: string): LegacySecret | null {
       !giver ||
       !receiver ||
       giver.length > MAX_LEGACY_NAME_LENGTH ||
-      receiver.length > MAX_LEGACY_NAME_LENGTH
+      receiver.length > MAX_LEGACY_NAME_LENGTH ||
+      giver.toLocaleLowerCase('pt-BR') === receiver.toLocaleLowerCase('pt-BR')
     ) {
       return null;
     }

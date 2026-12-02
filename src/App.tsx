@@ -1,44 +1,38 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { LegacySecret } from '@shared/types';
+import type { LegacySecret, StaticRevealData } from '@shared/types';
 import { AdminPanel } from './components/AdminPanel';
 import { Footer } from './components/Footer';
 import { ParticipantReveal } from './components/ParticipantReveal';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { SeoContent } from './components/SeoContent';
 import { decodeLegacySecret } from './utils/legacySecret';
+import { decodeStaticRevealPayload } from './utils/staticLink';
 
 type AppRoute =
   | { kind: 'home' }
-  | { kind: 'organizer'; token: string }
-  | { kind: 'participant'; token: string }
+  | { kind: 'participant'; data: StaticRevealData }
   | { kind: 'legacy'; data: LegacySecret }
   | { kind: 'privacy' };
 
-const HASH_TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,64}$/;
-
-function parseHashRoute(hash: string): { route: AppRoute; invalidLegacy: boolean } {
+function parseHashRoute(hash: string): { route: AppRoute; invalidLink: boolean } {
   const normalized = hash.replace(/^#/, '');
 
   if (normalized === '/privacidade' || normalized === 'privacidade') {
-    return { route: { kind: 'privacy' }, invalidLegacy: false };
+    return { route: { kind: 'privacy' }, invalidLink: false };
   }
 
   const revealMatch = normalized.match(/^\/?r\/([^/?#]+)/);
   if (revealMatch?.[1]) {
-    const token = decodeURIComponent(revealMatch[1]);
-    if (HASH_TOKEN_PATTERN.test(token)) {
-      return { route: { kind: 'participant', token }, invalidLegacy: false };
+    try {
+      const payload = decodeURIComponent(revealMatch[1]);
+      const decoded = decodeStaticRevealPayload(payload);
+      if (decoded) {
+        return { route: { kind: 'participant', data: decoded }, invalidLink: false };
+      }
+    } catch {
+      // Malformed URI sequence handled below
     }
-    return { route: { kind: 'home' }, invalidLegacy: true };
-  }
-
-  const organizerMatch = normalized.match(/^\/?o\/([^/?#]+)/);
-  if (organizerMatch?.[1]) {
-    const token = decodeURIComponent(organizerMatch[1]);
-    if (HASH_TOKEN_PATTERN.test(token)) {
-      return { route: { kind: 'organizer', token }, invalidLegacy: false };
-    }
-    return { route: { kind: 'home' }, invalidLegacy: true };
+    return { route: { kind: 'home' }, invalidLink: true };
   }
 
   const queryIndex = normalized.indexOf('?');
@@ -48,13 +42,13 @@ function parseHashRoute(hash: string): { route: AppRoute; invalidLegacy: boolean
     if (legacyParam !== null) {
       const decoded = decodeLegacySecret(legacyParam);
       if (decoded) {
-        return { route: { kind: 'legacy', data: decoded }, invalidLegacy: false };
+        return { route: { kind: 'legacy', data: decoded }, invalidLink: false };
       }
-      return { route: { kind: 'home' }, invalidLegacy: true };
+      return { route: { kind: 'home' }, invalidLink: true };
     }
   }
 
-  return { route: { kind: 'home' }, invalidLegacy: false };
+  return { route: { kind: 'home' }, invalidLink: false };
 }
 
 export const App: React.FC = () => {
@@ -62,9 +56,9 @@ export const App: React.FC = () => {
   const [invalidNotice, setInvalidNotice] = useState<string | null>(null);
 
   const syncFromHash = useCallback(() => {
-    const { route: parsed, invalidLegacy } = parseHashRoute(window.location.hash);
+    const { route: parsed, invalidLink } = parseHashRoute(window.location.hash);
     setRoute(parsed);
-    if (invalidLegacy) {
+    if (invalidLink) {
       setInvalidNotice(
         'O link acessado está inválido ou incompleto. Peça ao organizador para reenviar o endereço.'
       );
@@ -98,21 +92,20 @@ export const App: React.FC = () => {
       <main className="w-full max-w-2xl flex-1 flex flex-col items-center justify-center">
         {route.kind === 'privacy' && <PrivacyPolicy onBack={navigateHome} />}
 
-        {(route.kind === 'home' || route.kind === 'organizer') && (
+        {route.kind === 'home' && (
           <>
             <AdminPanel
-              recoveryTokenFromHash={route.kind === 'organizer' ? route.token : null}
               initialNotice={invalidNotice}
               onClearInitialNotice={() => setInvalidNotice(null)}
               onOpenPrivacy={openPrivacy}
               onNavigateHome={navigateHome}
             />
-            {route.kind === 'home' && <SeoContent />}
+            <SeoContent />
           </>
         )}
 
         {route.kind === 'participant' && (
-          <ParticipantReveal mode="v3" token={route.token} onStartNewDraw={navigateHome} />
+          <ParticipantReveal mode="v3" data={route.data} onStartNewDraw={navigateHome} />
         )}
 
         {route.kind === 'legacy' && (

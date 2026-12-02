@@ -1,47 +1,36 @@
-# Amigo Secreto Festivo (v3.0)
+# Amigo Secreto Festivo (v3.0 Estática)
 
-Aplicativo web gratuito para organizar sorteios de Amigo Secreto à distância, sem cadastro, com links individuais protegidos, compartilhamento pelo WhatsApp, recuperação de lista pelo organizador e revelação interativa na caixa de presente.
+Aplicativo web gratuito e **100% estático** (executado exclusivamente no navegador) para organizar sorteios de Amigo Secreto à distância, sem cadastro, sem banco de dados e sem envio de nomes ou resultados ao servidor.
 
-Desenvolvido por [GA Tutoriais](https://www.youtube.com/@gatutoriais2).
+Mantido por [GA Tutoriais](https://www.youtube.com/@gatutoriais2) • Contato: `acessoriagatutoriais@gmail.com`.
 
-## Arquitetura
+## Características Principais
 
-- **Frontend:** React 19, TypeScript (`strict`), Vite e Tailwind CSS compilado em build-time.
-- **Backend & Hospedagem:** Cloudflare Workers + Static Assets + Cloudflare D1 (SQLite serverless) + Rate Limiting Binding nativo + Cron Trigger diário de expiração.
-- **Privacidade:** links com tokens opacos de 192 bits em fragmento `#`, hashes SHA-256 indexados no D1, nomes cifrados em repouso (AES-256-GCM com nonces únicos e AAD), expiração automática (15, 30 ou 60 dias) e exclusão manual imediata.
+- **100% no navegador:** sorteio em ciclo único com `crypto.getRandomValues` (*rejection sampling* + Fisher-Yates) e lista exibida na ordem original digitada (independente do resultado).
+- **Zero servidor de dados:** nenhum nome, apelido ou resultado é transmitido ao servidor, analytics ou serviços de publicidade.
+- **WhatsApp e controle manual:** envio individual com mensagem pronta, cópia com fallback e marcação exclusivamente manual de *Enviado*.
+- **Backup local opcional:** salvamento automático no `localStorage` do dispositivo + exportação/restauração opcional em arquivo `.json` local.
+- **Compatibilidade legada:** links antigos `#/?secret=...` continuam abrindo com validação estrita.
+- **Sugestões de presentes:** seção pública exibida após a revelação (`Até R$ 30`, `Até R$ 50`, `Até R$ 100` e `Presentes criativos`), com configuração centralizada em [src/config/affiliates.ts](src/config/affiliates.ts) (ofertas comerciais desativadas por padrão).
 
 ## Execução Local
 
-### Pré-requisitos
-- Node.js 20+ e npm
+```bash
+npm ci
+npm run build
+npm run preview
+```
 
-### Passo a passo
-1. Instale as dependências respeitando o lockfile:
-   ```bash
-   npm ci
-   ```
-2. Crie o arquivo `.dev.vars` a partir do modelo (ignorado pelo Git):
-   ```bash
-   copy .dev.vars.example .dev.vars
-   ```
-3. Aplique a migration inicial no banco D1 local:
-   ```bash
-   npm run db:migrate:local
-   ```
-4. Gere o build do frontend e inicie o Worker com Static Assets + D1 local:
-   ```bash
-   npm run build
-   npm run dev:worker
-   ```
-   A aplicação completa estará disponível em `http://127.0.0.1:8787/`.
+Acesse `http://127.0.0.1:4173/`.
 
-## Scripts Úteis
+## Scripts
 
-- `npm run typecheck` — verificação estrita de tipos (frontend + worker).
-- `npm test` — testes unitários e de integração com D1 local (Miniflare).
-- `npm run build` — gera o bundle de produção em `dist/`.
-- `npm run dev:worker` — executa Worker + Static Assets + D1 localmente via Wrangler.
+- `npm run dev`: servidor de desenvolvimento Vite.
+- `npm run build`: build estático de produção em `dist/`.
+- `npm run preview`: pré-visualização local do build `dist/`.
+- `npm run typecheck`: verificação estrita TypeScript.
+- `npm test`: testes automatizados (Vitest).
 
-## Migração e Rollback
+## Hospedagem Gratuita na Cloudflare Pages
 
-Consulte [docs/MIGRACAO_E_ROLLBACK.md](docs/MIGRACAO_E_ROLLBACK.md) para o procedimento de transição a partir da v2.2 na Vercel e rollback seguro preservando sorteios v3.0.
+Consulte [docs/MIGRACAO_E_ROLLBACK.md](docs/MIGRACAO_E_ROLLBACK.md) para publicação estática gratuita na Cloudflare Pages, ativação opcional de métricas de visita sem cookies (Cloudflare Web Analytics) e transição dos links antigos.

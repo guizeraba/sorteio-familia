@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
-  clearOrganizerSession,
-  loadManualSentOrders,
-  loadOrganizerSession,
-  saveManualSentOrders,
-  saveOrganizerSession,
-} from '../src/utils/storage';
+  AFFILIATE_ADVERTISING_NOTICE,
+  AFFILIATE_PRICE_DISCLAIMER,
+  areAffiliateOffersVisible,
+  GIFT_CATEGORIES,
+  isValidAffiliateUrl,
+  PUBLIC_AFFILIATE_OFFERS_ENABLED,
+} from '../src/config/affiliates';
+import { decodeStaticRevealPayload, encodeStaticRevealPayload } from '../src/utils/staticLink';
 import {
-  buildOrganizerRecoveryUrl,
-  buildParticipantUrl,
-  buildParticipantWhatsAppHref,
-} from '../src/utils/whatsapp';
+  clearLocalDraw,
+  loadLocalDraw,
+  parseLocalBackupJson,
+  saveLocalDraw,
+  saveManualSentOrdersForLocalDraw,
+  serializeLocalBackupJson,
+} from '../src/utils/storage';
+import { buildParticipantUrl, buildParticipantWhatsAppHref } from '../src/utils/whatsapp';
 
 function createMemoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -30,53 +36,141 @@ function createMemoryStorage(): Storage {
   };
 }
 
-describe('WhatsApp helpers and manual sent tracking', () => {
-  it('builds properly encoded wa.me URL preserving hash fragment token', () => {
-    const base = 'https://amigo-secreto-festivo.workers.dev';
-    const link = buildParticipantUrl(base, 'abcDEF1234567890_-xyz12345');
-    expect(link).toBe('https://amigo-secreto-festivo.workers.dev/#/r/abcDEF1234567890_-xyz12345');
-
-    const href = buildParticipantWhatsAppHref('Érica', link, 'Natal da Família');
-    expect(href.startsWith('https://wa.me/?text=')).toBe(true);
-    const decodedText = decodeURIComponent(href.slice('https://wa.me/?text='.length));
-    expect(decodedText).toContain('Olá, Érica!');
-    expect(decodedText).toContain('Natal da Família');
-    expect(decodedText).toContain(link);
-
-    const rec = buildOrganizerRecoveryUrl(base, 'orgToken1234567890123456');
-    expect(rec).toBe('https://amigo-secreto-festivo.workers.dev/#/o/orgToken1234567890123456');
+describe('static reveal link encoding & validation', () => {
+  it('encodes and decodes UTF-8 names and optional event titles safely', () => {
+    const payload = encodeStaticRevealPayload({
+      giver: 'Érica',
+      receiver: 'João Pedro 🎄',
+      eventTitle: 'Ceia da Família',
+    });
+    expect(payload).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(decodeStaticRevealPayload(payload)).toEqual({
+      giver: 'Érica',
+      receiver: 'João Pedro 🎄',
+      eventTitle: 'Ceia da Família',
+    });
   });
 
-  it('persists manual sent markings per draw and expires stale organizer sessions', () => {
+  it('rejects malformed, wrong-version, non-string, or oversized payloads', () => {
+    expect(decodeStaticRevealPayload('')).toBeNull();
+    expect(decodeStaticRevealPayload('invalid!!!')).toBeNull();
+    expect(decodeStaticRevealPayload('A'.repeat(2000))).toBeNull();
+
+    const wrongObj = btoa(JSON.stringify({ v: 3, g: { nested: true }, r: 'Bob' }))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/g, '');
+    expect(decodeStaticRevealPayload(wrongObj)).toBeNull();
+
+    // Rejects tampered self-draw and strips Unicode BiDi spoofing characters
+    const selfDraw = encodeStaticRevealPayload({ giver: 'Ana', receiver: 'ana', eventTitle: null });
+    expect(decodeStaticRevealPayload(selfDraw)).toBeNull();
+
+    const bidiPayload = encodeStaticRevealPayload({
+      giver: 'Ana\u202E',
+      receiver: 'João\u200B',
+      eventTitle: null,
+    });
+    expect(decodeStaticRevealPayload(bidiPayload)).toEqual({
+      giver: 'Ana',
+      receiver: 'João',
+      eventTitle: null,
+    });
+  });
+});
+
+describe('WhatsApp links, local backup/recovery, and manual sent tracking', () => {
+  it('builds encoded wa.me links with hash fragment payload', () => {
+    const payload = encodeStaticRevealPayload({
+      giver: 'Tia Ana',
+      receiver: 'Pedrinho',
+      eventTitle: 'Natal',
+    });
+    const url = buildParticipantUrl('https://amigo-secreto-festivo.pages.dev', payload);
+    expect(url).toBe(`https://amigo-secreto-festivo.pages.dev/#/r/${payload}`);
+
+    const href = buildParticipantWhatsAppHref('Tia Ana', url, 'Natal');
+    expect(href.startsWith('https://wa.me/?text=')).toBe(true);
+    const decoded = decodeURIComponent(href.slice('https://wa.me/?text='.length));
+    expect(decoded).toContain('Olá, Tia Ana!');
+    expect(decoded).toContain(url);
+  });
+
+  it('saves, exports, validates, restores, and clears local draw backups with manual sent state', () => {
     const storage = createMemoryStorage();
-    saveManualSentOrders('draw-1', new Set([2, 0]), storage);
-    expect(Array.from(loadManualSentOrders('draw-1', storage))).toEqual([0, 2]);
+    const p0 = encodeStaticRevealPayload({ giver: 'Maria', receiver: 'João', eventTitle: 'Ceia' });
+    const p1 = encodeStaticRevealPayload({ giver: 'João', receiver: 'Maria', eventTitle: 'Ceia' });
 
-    saveOrganizerSession(
-      {
-        drawId: 'draw-1',
-        organizerToken: 'tok1234567890123456789012',
-        eventTitle: 'Natal',
-        expiresAt: 1_000,
-      },
-      storage
+    const draw = {
+      version: 3 as const,
+      drawId: 'draw-local-001',
+      eventTitle: 'Ceia',
+      createdAt: 1_765_000_000,
+      participants: [
+        { displayOrder: 0, name: 'Maria', payload: p0 },
+        { displayOrder: 1, name: 'João', payload: p1 },
+      ],
+      sentOrders: [],
+    };
+
+    saveLocalDraw(draw, storage);
+    saveManualSentOrdersForLocalDraw('draw-local-001', new Set([0]), storage);
+
+    const loaded = loadLocalDraw(storage);
+    expect(loaded?.sentOrders).toEqual([0]);
+
+    const jsonText = serializeLocalBackupJson(loaded!);
+    const restored = parseLocalBackupJson(jsonText);
+    expect(restored).toEqual(loaded);
+
+    expect(parseLocalBackupJson('{"version":3,"participants":[]}')).toBeNull();
+    expect(parseLocalBackupJson('not json')).toBeNull();
+
+    // Rejects tampered backup where participant label does not match payload giver
+    const tamperedBackup = JSON.stringify({
+      ...loaded!,
+      participants: [
+        { displayOrder: 0, name: 'Outro Nome', payload: p0 },
+        { displayOrder: 1, name: 'João', payload: p1 },
+      ],
+    });
+    expect(parseLocalBackupJson(tamperedBackup)).toBeNull();
+
+    clearLocalDraw(storage);
+    expect(loadLocalDraw(storage)).toBeNull();
+  });
+});
+
+describe('public gift suggestions & affiliate safety configuration', () => {
+  it('keeps public affiliate activation off while enabling local evaluation for the 4 official links', () => {
+    expect(PUBLIC_AFFILIATE_OFFERS_ENABLED).toBe(false);
+    expect(areAffiliateOffersVisible('127.0.0.1')).toBe(true);
+    expect(areAffiliateOffersVisible('localhost')).toBe(true);
+    expect(areAffiliateOffersVisible('amigo-secreto-festivo.pages.dev')).toBe(false);
+    expect(areAffiliateOffersVisible('')).toBe(false);
+
+    expect(AFFILIATE_ADVERTISING_NOTICE).toBe(
+      'Publicidade: podemos receber uma comissão pelas compras realizadas por esses links.'
     );
+    expect(AFFILIATE_PRICE_DISCLAIMER).toContain('Preços e disponibilidade podem variar');
 
-    expect(loadOrganizerSession(900, storage)?.drawId).toBe('draw-1');
-    // Expired session is purged automatically along with its sent markers
-    expect(loadOrganizerSession(1_001, storage)).toBeNull();
-    expect(loadManualSentOrders('draw-1', storage).size).toBe(0);
+    expect(GIFT_CATEGORIES.map((c) => c.id)).toEqual(['ate-30', 'ate-50', 'ate-100', 'criativos']);
+    expect(GIFT_CATEGORIES.map((c) => c.url)).toEqual([
+      'https://meli.la/1rPNCfh',
+      'https://meli.la/2hznpLA',
+      'https://meli.la/1vGL2jj',
+      'https://meli.la/1eSDfjq',
+    ]);
 
-    saveOrganizerSession(
-      {
-        drawId: 'draw-2',
-        organizerToken: 'tok2234567890123456789012',
-        eventTitle: null,
-        expiresAt: 5_000,
-      },
-      storage
-    );
-    clearOrganizerSession('draw-2', storage);
-    expect(loadOrganizerSession(1_000, storage)).toBeNull();
+    for (const cat of GIFT_CATEGORIES) {
+      expect(isValidAffiliateUrl(cat.url)).toBe(true);
+    }
+
+    expect(isValidAffiliateUrl('https://example.com/oferta')).toBe(true);
+    expect(isValidAffiliateUrl('http://example.com/oferta')).toBe(false);
+    expect(isValidAffiliateUrl('https://user:pass@example.com/oferta')).toBe(false);
+    expect(isValidAffiliateUrl('https://localhost/oferta')).toBe(false);
+    expect(isValidAffiliateUrl('https://127.0.0.1/oferta')).toBe(false);
+    expect(isValidAffiliateUrl('javascript:alert(1)')).toBe(false);
   });
 });

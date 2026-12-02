@@ -1,20 +1,19 @@
-import type { AllowedTtlDays } from './types';
-
 export const MIN_PARTICIPANTS = 2;
 export const MAX_PARTICIPANTS = 100;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_EVENT_TITLE_LENGTH = 60;
-export const MAX_REQUEST_BODY_BYTES = 16 * 1024;
-export const ALLOWED_TTL_DAYS: readonly AllowedTtlDays[] = [15, 30, 60] as const;
-export const DEFAULT_TTL_DAYS: AllowedTtlDays = 30;
+export const MAX_TEXTAREA_CHARS = 10_000;
+export const MAX_BACKUP_FILE_BYTES = 256 * 1024;
 
-const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F-\u009F]/g;
+// Remove C0/C1 control chars, Unicode BiDi override/isolate controls, and zero-width spoofing chars
+const CONTROL_AND_BIDI_REGEX =
+  /[\u0000-\u001F\u007F-\u009F\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 const MULTI_SPACE_REGEX = /\s+/g;
 
 export function sanitizeText(raw: string): string {
   return raw
     .normalize('NFC')
-    .replace(CONTROL_CHARS_REGEX, ' ')
+    .replace(CONTROL_AND_BIDI_REGEX, ' ')
     .replace(MULTI_SPACE_REGEX, ' ')
     .trim();
 }
@@ -64,7 +63,6 @@ export type ValidatedDrawInput =
       names: string[];
       removedDuplicatesCount: number;
       eventTitle: string | null;
-      ttlDays: AllowedTtlDays;
     }
   | {
       ok: false;
@@ -72,11 +70,7 @@ export type ValidatedDrawInput =
       error: string;
     };
 
-export function validateDrawInput(
-  rawNames: unknown,
-  rawEventTitle?: unknown,
-  rawTtlDays?: unknown
-): ValidatedDrawInput {
+export function validateDrawInput(rawNames: unknown, rawEventTitle?: unknown): ValidatedDrawInput {
   if (!Array.isArray(rawNames)) {
     return {
       ok: false,
@@ -141,26 +135,10 @@ export function validateDrawInput(
     eventTitle = cleanedTitle || null;
   }
 
-  let ttlDays: AllowedTtlDays = DEFAULT_TTL_DAYS;
-  if (rawTtlDays !== undefined && rawTtlDays !== null) {
-    if (
-      typeof rawTtlDays !== 'number' ||
-      !ALLOWED_TTL_DAYS.includes(rawTtlDays as AllowedTtlDays)
-    ) {
-      return {
-        ok: false,
-        code: 'INVALID_TTL',
-        error: 'Prazo de expiração inválido. Escolha entre 15, 30 ou 60 dias.',
-      };
-    }
-    ttlDays = rawTtlDays as AllowedTtlDays;
-  }
-
   return {
     ok: true,
     names,
     removedDuplicatesCount,
     eventTitle,
-    ttlDays,
   };
 }

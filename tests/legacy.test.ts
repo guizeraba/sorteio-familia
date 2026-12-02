@@ -24,11 +24,12 @@ describe('legacy v1/v2 link decoder compatibility & hardening', () => {
     expect(decodeLegacySecret(crashPayload)).toBeNull();
   });
 
-  it('rejects invalid Base64, arrays, empty strings, and oversized payloads', () => {
+  it('rejects invalid Base64, arrays, empty strings, self-draws, and oversized payloads', () => {
     expect(decodeLegacySecret('')).toBeNull();
     expect(decodeLegacySecret('not-valid-base64!!!')).toBeNull();
     expect(decodeLegacySecret(encodeLegacy(['Ana', 'Bia']))).toBeNull();
     expect(decodeLegacySecret(encodeLegacy({ giver: '   ', receiver: 'Bob' }))).toBeNull();
+    expect(decodeLegacySecret(encodeLegacy({ giver: 'Ana', receiver: 'ana' }))).toBeNull();
     expect(decodeLegacySecret('A'.repeat(2000))).toBeNull();
   });
 });

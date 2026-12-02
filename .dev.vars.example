@@ -1,4 +1,0 @@
-# Copie este arquivo para .dev.vars (ignorado pelo Git) para rodar localmente com Wrangler.
-# Em produção na Cloudflare, configure via: npx wrangler secret put APP_SECRET
-# Gere uma chave forte de 32+ bytes aleatórios em base64 ou hex.
-APP_SECRET=local-dev-secret-change-me-at-least-32-chars-long-0123456789

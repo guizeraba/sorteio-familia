@@ -50,8 +50,7 @@ export const FestiveGiftBox: React.FC<FestiveGiftBoxProps> = ({ isOpening }) => 
         fill="#D8B66D"
       />
       <path
-        className="gift-star"
-        style={{ animationDelay: '0.9s' }}
+        className="gift-star gift-star-delayed"
         d="M188 52L189.7 56.3L194 58L189.7 59.7L188 64L186.3 59.7L182 58L186.3 56.3L188 52Z"
         fill="#991F32"
         fillOpacity="0.7"

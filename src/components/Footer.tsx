@@ -19,7 +19,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy }) => {
         <button
           type="button"
           onClick={onOpenPrivacy}
-          className="inline-flex items-center gap-1 text-graphite hover:text-pine font-medium underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine rounded px-1"
+          className="inline-flex items-center gap-1 py-2 px-1.5 text-graphite hover:text-pine font-medium underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine rounded"
         >
           <ShieldCheck className="w-3.5 h-3.5 text-pine" aria-hidden="true" />
           Política de Privacidade
@@ -33,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy }) => {
             href={GA_TUTORIAIS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-graphite hover:text-wine font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine rounded px-1"
+            className="inline-flex items-center py-2 px-1 text-graphite hover:text-wine font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine rounded"
           >
             {GA_TUTORIAIS_LABEL}
           </a>

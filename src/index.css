@@ -150,6 +150,10 @@
     animation: twinkle 2.8s ease-in-out infinite;
   }
 
+  .gift-star-delayed {
+    animation-delay: 0.9s;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

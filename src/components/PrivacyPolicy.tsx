@@ -116,9 +116,9 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBack }) => {
                 Os nomes, títulos e resultados dos sorteios nunca são enviados para serviços de
                 analytics ou publicidade.
               </strong>{' '}
-              A hospedagem estática pode contabilizar apenas métricas agregadas de visitas às
-              páginas (como número de acessos gerais), sem cookies de rastreamento e sem ler o
-              fragmento <code>#</code> dos links.
+              Utilizamos o Cloudflare Web Analytics para contabilizar apenas métricas agregadas de
+              visitas e desempenho das páginas, sem cookies de rastreamento e sem coletar nomes,
+              resultados ou o fragmento <code>#</code> dos links.
             </p>
             <p>
               Disponibilizamos uma página pública de sugestões de presentes por faixa de valor com

@@ -1,74 +1,40 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { LegacySecret, StaticRevealData } from '@shared/types';
 import { AdminPanel } from './components/AdminPanel';
 import { Footer } from './components/Footer';
 import { GiftIdeasPage } from './components/GiftIdeasPage';
 import { ParticipantReveal } from './components/ParticipantReveal';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { SeoContent } from './components/SeoContent';
-import { decodeLegacySecret } from './utils/legacySecret';
-import { decodeStaticRevealPayload } from './utils/staticLink';
-
-type AppRoute =
-  | { kind: 'home' }
-  | { kind: 'participant'; data: StaticRevealData }
-  | { kind: 'legacy'; data: LegacySecret }
-  | { kind: 'privacy' }
-  | { kind: 'gifts' };
-
-function parseHashRoute(hash: string): { route: AppRoute; invalidLink: boolean } {
-  const normalized = hash.replace(/^#/, '');
-
-  if (normalized === '/privacidade' || normalized === 'privacidade') {
-    return { route: { kind: 'privacy' }, invalidLink: false };
-  }
-
-  if (normalized === '/presentes' || normalized === 'presentes') {
-    return { route: { kind: 'gifts' }, invalidLink: false };
-  }
-
-  const revealMatch = normalized.match(/^\/?r\/([^/?#]+)/);
-  if (revealMatch?.[1]) {
-    try {
-      const payload = decodeURIComponent(revealMatch[1]);
-      const decoded = decodeStaticRevealPayload(payload);
-      if (decoded) {
-        return { route: { kind: 'participant', data: decoded }, invalidLink: false };
-      }
-    } catch {
-      // Malformed URI sequence handled below
-    }
-    return { route: { kind: 'home' }, invalidLink: true };
-  }
-
-  const queryIndex = normalized.indexOf('?');
-  if (queryIndex !== -1) {
-    const params = new URLSearchParams(normalized.slice(queryIndex + 1));
-    const legacyParam = params.get('secret');
-    if (legacyParam !== null) {
-      const decoded = decodeLegacySecret(legacyParam);
-      if (decoded) {
-        return { route: { kind: 'legacy', data: decoded }, invalidLink: false };
-      }
-      return { route: { kind: 'home' }, invalidLink: true };
-    }
-  }
-
-  return { route: { kind: 'home' }, invalidLink: false };
-}
+import type { ShowcaseEntrySource } from './utils/metrics';
+import { parseAppRoute, type AppRoute } from './utils/routing';
 
 export const App: React.FC = () => {
   const [route, setRoute] = useState<AppRoute>({ kind: 'home' });
   const [invalidNotice, setInvalidNotice] = useState<string | null>(null);
   const [hasActiveDraw, setHasActiveDraw] = useState(false);
-  const previousNonGiftHashRef = useRef<string | null>(null);
+  const [giftEntrySource, setGiftEntrySource] = useState<ShowcaseEntrySource>('direct');
+  const previousNonGiftLocationRef = useRef<{ pathname: string; hash: string } | null>(null);
+  const pendingGiftSourceRef = useRef<ShowcaseEntrySource | null>(null);
 
-  const syncFromHash = useCallback(() => {
+  const syncFromLocation = useCallback(() => {
+    const currentPathname = window.location.pathname;
     const currentHash = window.location.hash;
-    const { route: parsed, invalidLink } = parseHashRoute(currentHash);
+    const { route: parsed, invalidLink } = parseAppRoute(currentPathname, currentHash);
+
     if (parsed.kind !== 'gifts') {
-      previousNonGiftHashRef.current = currentHash;
+      previousNonGiftLocationRef.current = {
+        pathname: currentPathname,
+        hash: currentHash,
+      };
+    } else {
+      if (pendingGiftSourceRef.current) {
+        setGiftEntrySource(pendingGiftSourceRef.current);
+        pendingGiftSourceRef.current = null;
+      } else {
+        setGiftEntrySource('direct');
+      }
     }
+
     setRoute(parsed);
     if (invalidLink) {
       setInvalidNotice(
@@ -81,32 +47,53 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    syncFromHash();
-    window.addEventListener('hashchange', syncFromHash);
-    return () => window.removeEventListener('hashchange', syncFromHash);
-  }, [syncFromHash]);
+    syncFromLocation();
+    window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener('popstate', syncFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener('popstate', syncFromLocation);
+    };
+  }, [syncFromLocation]);
 
   const navigateHome = useCallback(() => {
     setInvalidNotice(null);
-    if (window.location.hash) {
-      window.location.hash = '';
+    if (window.location.pathname !== '/' || window.location.search || window.location.hash) {
+      window.history.pushState(null, '', '/');
+      syncFromLocation();
     } else {
       setRoute({ kind: 'home' });
     }
-  }, []);
+  }, [syncFromLocation]);
+
+  const navigateToGifts = useCallback(
+    (source: ShowcaseEntrySource) => {
+      pendingGiftSourceRef.current = source;
+      // Limpa qualquer fragmento privado ao transitar para a rota pública /presentes
+      window.history.pushState({ from: source }, '', '/presentes');
+      syncFromLocation();
+    },
+    [syncFromLocation]
+  );
 
   const navigateBackFromGifts = useCallback(() => {
-    const prevHash = previousNonGiftHashRef.current;
-    if (prevHash && prevHash !== '#/presentes' && prevHash !== '#presentes') {
-      window.location.hash = prevHash;
-    } else {
-      navigateHome();
+    const prev = previousNonGiftLocationRef.current;
+    if (prev && (prev.hash.startsWith('#/r/') || prev.hash.includes('secret='))) {
+      window.history.pushState(null, '', `/${prev.hash}`);
+      syncFromLocation();
+      return;
     }
-  }, [navigateHome]);
+    navigateHome();
+  }, [navigateHome, syncFromLocation]);
 
   const openPrivacy = useCallback(() => {
-    window.location.hash = '/privacidade';
-  }, []);
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/#/privacidade');
+      syncFromLocation();
+    } else {
+      window.location.hash = '/privacidade';
+    }
+  }, [syncFromLocation]);
 
   const mainWidthClass =
     route.kind === 'gifts'
@@ -121,7 +108,11 @@ export const App: React.FC = () => {
         {route.kind === 'privacy' && <PrivacyPolicy onBack={navigateHome} />}
 
         {route.kind === 'gifts' && (
-          <GiftIdeasPage onBack={navigateBackFromGifts} onNavigateHome={navigateHome} />
+          <GiftIdeasPage
+            entrySource={giftEntrySource}
+            onBack={navigateBackFromGifts}
+            onNavigateHome={navigateHome}
+          />
         )}
 
         {route.kind === 'home' && (
@@ -133,16 +124,26 @@ export const App: React.FC = () => {
               onNavigateHome={navigateHome}
               onActiveDrawChange={setHasActiveDraw}
             />
-            {!hasActiveDraw && <SeoContent />}
+            {!hasActiveDraw && <SeoContent onOpenGifts={() => navigateToGifts('home')} />}
           </>
         )}
 
         {route.kind === 'participant' && (
-          <ParticipantReveal mode="v3" data={route.data} onStartNewDraw={navigateHome} />
+          <ParticipantReveal
+            mode="v3"
+            data={route.data}
+            onStartNewDraw={navigateHome}
+            onOpenGifts={() => navigateToGifts('reveal')}
+          />
         )}
 
         {route.kind === 'legacy' && (
-          <ParticipantReveal mode="legacy" legacyData={route.data} onStartNewDraw={navigateHome} />
+          <ParticipantReveal
+            mode="legacy"
+            legacyData={route.data}
+            onStartNewDraw={navigateHome}
+            onOpenGifts={() => navigateToGifts('reveal')}
+          />
         )}
       </main>
 

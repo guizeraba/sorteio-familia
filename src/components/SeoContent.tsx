@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown, Gift, Lock, Send } from 'lucide-react';
 import { areAffiliateOffersVisible } from '../config/affiliates';
+import { PixSupportCard } from './PixSupportCard';
 
 const FAQ_ITEMS = [
   {
@@ -25,7 +26,11 @@ const FAQ_ITEMS = [
   },
 ];
 
-export const SeoContent: React.FC = () => {
+interface SeoContentProps {
+  onOpenGifts?: () => void;
+}
+
+export const SeoContent: React.FC<SeoContentProps> = ({ onOpenGifts }) => {
   return (
     <section
       aria-label="Como funciona e perguntas frequentes"
@@ -108,7 +113,22 @@ export const SeoContent: React.FC = () => {
       {areAffiliateOffersVisible() && (
         <div className="flex justify-center">
           <a
-            href="#/presentes"
+            href="/presentes"
+            onClick={(event) => {
+              if (
+                !onOpenGifts ||
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+              event.preventDefault();
+              onOpenGifts();
+            }}
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-white/85 hover:bg-white border border-ivory-border shadow-[0_3px_10px_rgba(32,42,37,0.04)] text-xs sm:text-[13px] font-semibold text-graphite hover:text-pine transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine"
           >
             <Gift className="w-3.5 h-3.5 text-gold-deep shrink-0" aria-hidden="true" />
@@ -116,6 +136,9 @@ export const SeoContent: React.FC = () => {
           </a>
         </div>
       )}
+
+      {/* Contribuição voluntária discreta via Pix */}
+      <PixSupportCard placement="home" />
     </section>
   );
 };

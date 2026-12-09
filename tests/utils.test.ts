@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AFFILIATE_ADVERTISING_NOTICE,
@@ -9,11 +11,31 @@ import {
 } from '../src/config/affiliates';
 import {
   canDisplayProductPhoto,
+  CATALOG_EXPANSION_PLAN,
   CATALOG_FILTERS,
   CATALOG_PRODUCTS,
+  formatPriceBrl,
+  formatRatingScore,
+  formatReviewCount,
+  formatVerifiedDate,
+  getCatalogCategoryCounts,
+  getProductHighlightLabel,
   getValidCatalogProducts,
+  hasVerifiedPrice,
+  hasVerifiedRating,
   isValidLocalProductImage,
+  isValidVerifiedDate,
 } from '../src/config/catalog';
+import { parseAppRoute } from '../src/utils/routing';
+import { PIX_RANDOM_KEY } from '../src/config/features';
+import {
+  ALLOWED_PRODUCT_IDS,
+  toAnalyticsEngineDataPoint,
+  validateMetricPayload,
+  type AnalyticsEngineDataPointPayload,
+} from '../shared/metrics';
+import { onRequest, onRequestPost } from '../functions/api/metrics';
+import { serializeSafeMetricPayload, shouldSendMetricsToEndpoint } from '../src/utils/metrics';
 import { decodeStaticRevealPayload, encodeStaticRevealPayload } from '../src/utils/staticLink';
 import {
   clearLocalDraw,
@@ -194,11 +216,43 @@ describe('public gift suggestions & affiliate safety configuration', () => {
     ]);
 
     const allProducts = getValidCatalogProducts('all');
-    expect(allProducts).toHaveLength(12);
-    expect(getValidCatalogProducts('ate-30')).toHaveLength(3);
-    expect(getValidCatalogProducts('ate-50')).toHaveLength(3);
-    expect(getValidCatalogProducts('ate-100')).toHaveLength(3);
-    expect(getValidCatalogProducts('criativos')).toHaveLength(3);
+    expect(allProducts).toHaveLength(16);
+    expect(getValidCatalogProducts('ate-30')).toHaveLength(4);
+    expect(getValidCatalogProducts('ate-50')).toHaveLength(4);
+    expect(getValidCatalogProducts('ate-100')).toHaveLength(4);
+    expect(getValidCatalogProducts('criativos')).toHaveLength(4);
+
+    // Verify all 16 IDs are unique, all local image files exist, and all 4 new official links match
+    const uniqueIds = new Set(allProducts.map((p) => p.id));
+    expect(uniqueIds.size).toBe(16);
+
+    const byId = new Map(allProducts.map((p) => [p.id, p]));
+    expect(byId.get('porta-copos-bambu')?.affiliateUrl).toBe('https://meli.la/1PxfmQX');
+    expect(byId.get('porta-copos-bambu')?.category).toBe('ate-30');
+    expect(byId.get('kit-ferramentas-46')?.affiliateUrl).toBe('https://meli.la/311zvCx');
+    expect(byId.get('kit-ferramentas-46')?.category).toBe('ate-50');
+    expect(byId.get('caixa-som-sabala')?.affiliateUrl).toBe('https://meli.la/2QwZfj1');
+    expect(byId.get('caixa-som-sabala')?.category).toBe('ate-100');
+    expect(byId.get('mini-maquina-waffles')?.affiliateUrl).toBe('https://meli.la/2nLt8Nx');
+    expect(byId.get('mini-maquina-waffles')?.category).toBe('criativos');
+    expect(byId.get('mini-maquina-waffles')?.shortDescription).toContain('127 V');
+
+    // Preserves existing 12 official links
+    expect(byId.get('suporte')?.affiliateUrl).toBe('https://meli.la/2GBbe5m');
+    expect(byId.get('luminaria')?.affiliateUrl).toBe('https://meli.la/2iQaeNE');
+    expect(byId.get('cafeteira')?.affiliateUrl).toBe('https://meli.la/2zJYYd6');
+    expect(byId.get('cinema')?.affiliateUrl).toBe('https://meli.la/1TsaBkB');
+    expect(byId.get('caneca')?.affiliateUrl).toBe('https://meli.la/1DGnaJW');
+    expect(byId.get('livro')?.affiliateUrl).toBe('https://meli.la/2xrUstq');
+    expect(byId.get('jbl-t110')?.affiliateUrl).toBe('https://meli.la/2FpsjWA');
+    expect(byId.get('jbl-t110')?.category).toBe('ate-100');
+    expect(byId.get('jbl-t110')?.name).toBe('Fone de ouvido JBL T110');
+    expect(byId.get('granado')).toBeUndefined();
+    expect(byId.get('taco')?.affiliateUrl).toBe('https://meli.la/1GNofBq');
+    expect(byId.get('copo')?.affiliateUrl).toBe('https://meli.la/1HEpx2e');
+    expect(byId.get('acuse')?.affiliateUrl).toBe('https://meli.la/2wgp4mL');
+    expect(byId.get('lenovo')?.affiliateUrl).toBe('https://meli.la/2F8LJvB');
+    expect(byId.get('quebra-cabeca')?.affiliateUrl).toBe('https://meli.la/1v3pHSu');
 
     const mug = CATALOG_PRODUCTS.find((p) => p.id === 'caneca');
     expect(mug).toBeDefined();
@@ -206,13 +260,16 @@ describe('public gift suggestions & affiliate safety configuration', () => {
     expect(mug?.category).toBe('ate-30');
     expect(mug?.affiliateUrl).toBe('https://meli.la/1DGnaJW');
 
-    // Individual product URLs must be unique and not collide with the 4 collection URLs
+    // Individual product URLs must be unique, not collide with the 4 collection URLs, and images must exist
     const collectionUrls = new Set(GIFT_CATEGORIES.map((c) => c.url));
     const uniqueProductUrls = new Set<string>();
     for (const product of allProducts) {
       expect(collectionUrls.has(product.affiliateUrl)).toBe(false);
       expect(uniqueProductUrls.has(product.affiliateUrl)).toBe(false);
       uniqueProductUrls.add(product.affiliateUrl);
+      expect(product.imageSrc).toBeDefined();
+      const diskPath = path.resolve(process.cwd(), 'public', product.imageSrc!.replace(/^\//, ''));
+      expect(fs.existsSync(diskPath)).toBe(true);
     }
 
     // Images supplied by owner are explicitly marked unverified-owner-authorized (not falsely confirmed),
@@ -245,5 +302,329 @@ describe('public gift suggestions & affiliate safety configuration', () => {
     expect(isValidLocalProductImage('https://externo.com/foto.jpg')).toBe(false);
     expect(isValidLocalProductImage('/produtos/../segredo.jpg')).toBe(false);
     expect(isValidLocalProductImage(undefined)).toBe(false);
+  });
+
+  it('validates optional verified market data guards and catalog expansion completeness', () => {
+    expect(getCatalogCategoryCounts()).toEqual({
+      'ate-30': 4,
+      'ate-50': 4,
+      'ate-100': 4,
+      criativos: 4,
+    });
+    expect(CATALOG_EXPANSION_PLAN.currentPerCategory).toBe(4);
+    expect(CATALOG_EXPANSION_PLAN.targetPerCategory).toBe(4);
+    expect(CATALOG_EXPANSION_PLAN.plannedNewSlotsByCategory).toEqual({
+      'ate-30': 0,
+      'ate-50': 0,
+      'ate-100': 0,
+      criativos: 0,
+    });
+
+    // Server metric product allowlist matches all 16 catalog products exactly
+    expect(ALLOWED_PRODUCT_IDS).toHaveLength(16);
+    expect([...ALLOWED_PRODUCT_IDS].sort()).toEqual(CATALOG_PRODUCTS.map((p) => p.id).sort());
+
+    // No product publishes unverified price or rating by default, and no copy uses em/en dashes
+    for (const product of CATALOG_PRODUCTS) {
+      expect(hasVerifiedPrice(product)).toBe(false);
+      expect(hasVerifiedRating(product)).toBe(false);
+      expect(getProductHighlightLabel(product).length).toBeGreaterThan(0);
+      expect(product.name).not.toMatch(/[—–]/);
+      expect(product.shortDescription).not.toMatch(/[—–]/);
+      expect(product.benefitBadge ?? '').not.toMatch(/[—–]/);
+      expect(product.imageWidth).toBeGreaterThan(0);
+      expect(product.imageHeight).toBeGreaterThan(0);
+    }
+
+    expect(isValidVerifiedDate('2026-12-08')).toBe(true);
+    expect(isValidVerifiedDate('2026-02-30')).toBe(false);
+    expect(isValidVerifiedDate('08/12/2026')).toBe(false);
+    expect(isValidVerifiedDate('')).toBe(false);
+
+    expect(hasVerifiedPrice({ priceBrl: 49.9, verifiedAt: '2026-12-08' })).toBe(true);
+    expect(hasVerifiedPrice({ priceBrl: 49.9 })).toBe(false);
+    expect(hasVerifiedPrice({ priceBrl: 0, verifiedAt: '2026-12-08' })).toBe(false);
+    expect(hasVerifiedPrice({ priceBrl: -10, verifiedAt: '2026-12-08' })).toBe(false);
+
+    expect(hasVerifiedRating({ rating: 4.8, reviewCount: 124, verifiedAt: '2026-12-08' })).toBe(
+      true
+    );
+    expect(hasVerifiedRating({ rating: 4.8, reviewCount: 124 })).toBe(false);
+    expect(hasVerifiedRating({ rating: 5.1, reviewCount: 10, verifiedAt: '2026-12-08' })).toBe(
+      false
+    );
+    expect(hasVerifiedRating({ rating: 4.5, reviewCount: 0, verifiedAt: '2026-12-08' })).toBe(
+      false
+    );
+
+    expect(formatPriceBrl(49.9).replace(/\u00A0/g, ' ')).toBe('R$ 49,90');
+    expect(formatRatingScore(4.8)).toBe('4,8');
+    expect(formatReviewCount(1)).toBe('1 avaliação');
+    expect(formatReviewCount(1240)).toBe('1.240 avaliações');
+    expect(formatVerifiedDate('2026-12-08')).toBe('08/12/2026');
+  });
+
+  it('enforces strict server-side metric allowlist, write-only Cloudflare Function, and route compatibility', async () => {
+    expect(shouldSendMetricsToEndpoint('127.0.0.1')).toBe(false);
+    expect(shouldSendMetricsToEndpoint('localhost')).toBe(false);
+    expect(shouldSendMetricsToEndpoint('amigosecretofestivo.pages.dev')).toBe(true);
+
+    // Valid allowlisted payloads serialize and map cleanly to Analytics Engine data points
+    const validView = validateMetricPayload({ type: 'showcase_view', source: 'reveal' });
+    expect(validView).toEqual({ type: 'showcase_view', source: 'reveal' });
+    expect(toAnalyticsEngineDataPoint(validView!)).toEqual({
+      indexes: ['showcase_view'],
+      blobs: ['showcase_view', 'reveal', '', '', '', '', '3.2'],
+      doubles: [1],
+    });
+
+    const validClick = validateMetricPayload({
+      type: 'product_click',
+      productId: 'caneca',
+      category: 'ate-30',
+      filter: 'all',
+      surface: 'cta',
+    });
+    expect(validClick).toEqual({
+      type: 'product_click',
+      productId: 'caneca',
+      category: 'ate-30',
+      filter: 'all',
+      surface: 'cta',
+    });
+    expect(toAnalyticsEngineDataPoint(validClick!)).toEqual({
+      indexes: ['product_click'],
+      blobs: ['product_click', '', 'caneca', 'ate-30', 'all', 'cta', '3.2'],
+      doubles: [1],
+    });
+
+    const validJblClick = validateMetricPayload({
+      type: 'product_click',
+      productId: 'jbl-t110',
+      category: 'ate-100',
+      filter: 'ate-100',
+      surface: 'cta',
+    });
+    expect(validJblClick).toEqual({
+      type: 'product_click',
+      productId: 'jbl-t110',
+      category: 'ate-100',
+      filter: 'ate-100',
+      surface: 'cta',
+    });
+    expect(
+      validateMetricPayload({
+        type: 'product_click',
+        productId: 'granado',
+        category: 'ate-100',
+        filter: 'all',
+        surface: 'cta',
+      })
+    ).toBeNull();
+
+    // Cloudflare Pages _routes.json restricts Function execution strictly to /api/metrics
+    const routesPath = path.resolve(process.cwd(), 'public', '_routes.json');
+    const routesConfig = JSON.parse(fs.readFileSync(routesPath, 'utf-8')) as {
+      version: number;
+      include: string[];
+      exclude: string[];
+    };
+    expect(routesConfig).toEqual({
+      version: 1,
+      include: ['/api/metrics'],
+      exclude: [],
+    });
+
+    // Rejects extra keys (PII smuggling), unknown IDs, or malformed structures
+    expect(
+      validateMetricPayload({ type: 'showcase_view', source: 'reveal', giver: 'Maria' })
+    ).toBeNull();
+    expect(
+      serializeSafeMetricPayload({
+        type: 'product_click',
+        productId: 'nome-privado',
+        category: 'ate-30',
+        filter: 'all',
+        surface: 'cta',
+      })
+    ).toBeNull();
+    expect(validateMetricPayload(['showcase_view'])).toBeNull();
+
+    // Server-side Cloudflare Pages Function: GET / non-POST blocked (no public query endpoint)
+    const getRes = await onRequest();
+    expect(getRes.status).toBe(405);
+    expect(getRes.headers.get('allow')).toBe('POST');
+
+    // Valid POST writes only anonymous data point and never sets cookies
+    const written: AnalyticsEngineDataPointPayload[] = [];
+    const postValid = await onRequestPost({
+      request: new Request('https://amigosecretofestivo.pages.dev/api/metrics', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://amigosecretofestivo.pages.dev',
+        },
+        body: JSON.stringify({
+          type: 'collection_click',
+          category: 'ate-50',
+          filter: 'ate-50',
+        }),
+      }),
+      env: {
+        VITRINE_METRICS: {
+          writeDataPoint: (point) => {
+            written.push(point);
+          },
+        },
+      },
+    });
+    expect(postValid.status).toBe(204);
+    expect(postValid.headers.get('set-cookie')).toBeNull();
+    expect(written).toEqual([
+      {
+        indexes: ['collection_click'],
+        blobs: ['collection_click', '', '', 'ate-50', 'ate-50', 'collection', '3.2'],
+        doubles: [1],
+      },
+    ]);
+
+    // Invalid payload with extra field or cross-origin request is rejected without writing
+    const postSmuggled = await onRequestPost({
+      request: new Request('https://amigosecretofestivo.pages.dev/api/metrics', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'showcase_view', source: 'reveal', ip: '1.2.3.4' }),
+      }),
+      env: {
+        VITRINE_METRICS: {
+          writeDataPoint: () => {
+            throw new Error('should not write invalid payload');
+          },
+        },
+      },
+    });
+    expect(postSmuggled.status).toBe(400);
+
+    const postCrossOrigin = await onRequestPost({
+      request: new Request('https://amigosecretofestivo.pages.dev/api/metrics', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://evil.example',
+        },
+        body: JSON.stringify({ type: 'showcase_view', source: 'direct' }),
+      }),
+      env: {},
+    });
+    expect(postCrossOrigin.status).toBe(403);
+
+    // Missing binding or binding exception fails safely with 204
+    const postFailingBinding = await onRequestPost({
+      request: new Request('https://amigosecretofestivo.pages.dev/api/metrics', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'showcase_view', source: 'home' }),
+      }),
+      env: {
+        VITRINE_METRICS: {
+          writeDataPoint: () => {
+            throw new Error('simulated quota limit');
+          },
+        },
+      },
+    });
+    expect(postFailingBinding.status).toBe(204);
+
+    // Pix voluntary support key and anonymous interaction metrics (never treated as payments)
+    expect(PIX_RANDOM_KEY).toBe('a3f00eec-93e8-4d5b-a813-0286fac72d1c');
+
+    const validPixOpen = validateMetricPayload({ type: 'pix_open', placement: 'home' });
+    expect(validPixOpen).toEqual({ type: 'pix_open', placement: 'home' });
+    expect(toAnalyticsEngineDataPoint(validPixOpen!)).toEqual({
+      indexes: ['pix_open'],
+      blobs: ['pix_open', 'home', '', '', '', '', '3.2'],
+      doubles: [1],
+    });
+
+    const validPixCopy = validateMetricPayload({ type: 'pix_copy', placement: 'reveal' });
+    expect(validPixCopy).toEqual({ type: 'pix_copy', placement: 'reveal' });
+    expect(toAnalyticsEngineDataPoint(validPixCopy!)).toEqual({
+      indexes: ['pix_copy'],
+      blobs: ['pix_copy', 'reveal', '', '', '', '', '3.2'],
+      doubles: [1],
+    });
+
+    // Rejects invalid placements or extra fields (e.g. amount / payer info) on Pix metrics
+    expect(validateMetricPayload({ type: 'pix_open', placement: 'checkout' })).toBeNull();
+    expect(
+      validateMetricPayload({ type: 'pix_copy', placement: 'home', amount: 5 })
+    ).toBeNull();
+
+    // Server-side Cloudflare Pages Function accepts anonymous pix_copy cleanly
+    const pixWritten: AnalyticsEngineDataPointPayload[] = [];
+    const postPixCopy = await onRequestPost({
+      request: new Request('https://amigosecretofestivo.pages.dev/api/metrics', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://amigosecretofestivo.pages.dev',
+        },
+        body: JSON.stringify({ type: 'pix_copy', placement: 'reveal' }),
+      }),
+      env: {
+        VITRINE_METRICS: {
+          writeDataPoint: (point) => {
+            pixWritten.push(point);
+          },
+        },
+      },
+    });
+    expect(postPixCopy.status).toBe(204);
+    expect(pixWritten).toEqual([
+      {
+        indexes: ['pix_copy'],
+        blobs: ['pix_copy', 'reveal', '', '', '', '', '3.2'],
+        doubles: [1],
+      },
+    ]);
+
+    // Route parsing supports /presentes, #/presentes, and preserves private #/r/ links
+    expect(parseAppRoute('/presentes', '').route).toEqual({ kind: 'gifts' });
+    expect(parseAppRoute('/presentes/', '').route).toEqual({ kind: 'gifts' });
+    expect(parseAppRoute('/', '#/presentes').route).toEqual({ kind: 'gifts' });
+
+    const revealPayload = encodeStaticRevealPayload({
+      giver: 'Ana',
+      receiver: 'Carlos',
+      eventTitle: null,
+    });
+    expect(parseAppRoute('/', `#/r/${revealPayload}`).route).toEqual({
+      kind: 'participant',
+      data: { giver: 'Ana', receiver: 'Carlos', eventTitle: null },
+    });
+  });
+
+  it('keeps WebSite structured data and og:site_name aligned for Google Site Names', () => {
+    const htmlPath = path.resolve(process.cwd(), 'index.html');
+    const html = fs.readFileSync(htmlPath, 'utf-8');
+
+    expect(html).toContain('<meta property="og:site_name" content="Amigo Secreto Festivo" />');
+    expect(html).toContain('<link rel="canonical" href="https://amigosecretofestivo.pages.dev/" />');
+
+    const jsonLdMatch = html.match(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
+    );
+    expect(jsonLdMatch).not.toBeNull();
+    const parsed = JSON.parse(jsonLdMatch![1]);
+    const graph = parsed['@graph'] as Array<Record<string, unknown>>;
+    const websiteNode = graph.find((node) => node['@type'] === 'WebSite');
+    const webAppNode = graph.find((node) => node['@type'] === 'WebApplication');
+    const faqNode = graph.find((node) => node['@type'] === 'FAQPage');
+
+    expect(websiteNode).toBeDefined();
+    expect(websiteNode?.name).toBe('Amigo Secreto Festivo');
+    expect(websiteNode?.url).toBe('https://amigosecretofestivo.pages.dev/');
+    expect(webAppNode).toBeDefined();
+    expect(faqNode).toBeDefined();
   });
 });

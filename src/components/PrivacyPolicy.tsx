@@ -109,21 +109,37 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBack }) => {
 
           <section className="space-y-1.5">
             <h2 className="font-display text-base font-bold text-pine">
-              4. Métricas de visitas e publicidade
+              4. Métricas de visitas, vitrine e publicidade
             </h2>
             <p>
               <strong>
                 Os nomes, títulos e resultados dos sorteios nunca são enviados para serviços de
-                analytics ou publicidade.
+                analytics, métricas ou publicidade.
               </strong>{' '}
               Utilizamos o Cloudflare Web Analytics para contabilizar apenas métricas agregadas de
               visitas e desempenho das páginas, sem cookies de rastreamento e sem coletar nomes,
               resultados ou o fragmento <code>#</code> dos links.
             </p>
             <p>
-              Disponibilizamos uma página pública de sugestões de presentes por faixa de valor com
-              links de afiliados e aviso claro de publicidade, sem utilizar ou transmitir nenhum
-              dado do seu sorteio.
+              Na página pública de sugestões de presentes (<code>/presentes</code>) e na seção
+              opcional de apoio via Pix, podemos registrar exclusivamente eventos agregados e
+              anônimos (visualizações da vitrine, origem genérica do acesso à vitrine, cliques em
+              produtos e coleções por categoria, abertura da chave Pix e cópia da chave) por meio de
+              Cloudflare Pages Functions e Workers Analytics Engine. A infraestrutura de rede da
+              Cloudflare processa tecnicamente dados de conexão (como endereço IP) apenas para
+              entrega segura das páginas e proteção de rede, mas a nossa aplicação valida cada
+              evento por lista restrita no servidor e{' '}
+              <strong>
+                não grava cookies, endereços IP, identificadores pessoais, dados bancários, valores
+                de pagamento, nomes, resultados ou fragmentos privados dos links
+              </strong>{' '}
+              nos registros de métricas. Os dados agregados ficam acessíveis apenas de forma privada
+              na conta do responsável, sem nenhum painel ou consulta pública.
+            </p>
+            <p>
+              A vitrine pública de sugestões de presentes por faixa de valor contém links de
+              afiliados e aviso claro de publicidade, sem utilizar ou transmitir nenhum dado do seu
+              sorteio.
             </p>
           </section>
 

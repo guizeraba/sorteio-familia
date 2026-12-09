@@ -4,17 +4,20 @@ import type { LegacySecret, StaticRevealData } from '@shared/types';
 import { areAffiliateOffersVisible } from '../config/affiliates';
 import { BrandMark } from './BrandMark';
 import { FestiveGiftBox } from './FestiveGiftBox';
+import { PixSupportCard } from './PixSupportCard';
 
 type ParticipantRevealProps =
   | {
       mode: 'v3';
       data: StaticRevealData;
       onStartNewDraw: () => void;
+      onOpenGifts: () => void;
     }
   | {
       mode: 'legacy';
       legacyData: LegacySecret;
       onStartNewDraw: () => void;
+      onOpenGifts: () => void;
     };
 
 function prefersReducedMotion(): boolean {
@@ -208,40 +211,57 @@ export const ParticipantReveal: React.FC<ParticipantRevealProps> = (props) => {
       {isOpened && areAffiliateOffersVisible() && (
         <section
           aria-labelledby="reveal-gift-ideas-heading"
-          className="w-full bg-white rounded-3xl border border-ivory-border shadow-[0_10px_28px_rgba(32,42,37,0.06)] overflow-hidden animate-fade-in"
+          className="w-full bg-white rounded-3xl border border-ivory-border shadow-[0_12px_32px_rgba(32,42,37,0.07)] overflow-hidden animate-fade-in"
         >
           <div
             aria-hidden="true"
             className="h-1 w-full bg-gradient-to-r from-pine via-gold to-wine"
           />
-          <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gold-soft border border-gold/45 text-gold-deep flex items-center justify-center shrink-0 mt-0.5">
+          <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-gold-soft border border-gold/50 text-gold-deep flex items-center justify-center shrink-0 mt-0.5">
                 <Gift className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
                 <h2
                   id="reveal-gift-ideas-heading"
-                  className="font-display text-lg sm:text-xl font-bold text-graphite leading-snug"
+                  className="font-display text-[1.12rem] sm:text-[1.22rem] font-bold text-graphite leading-snug text-balance"
                 >
-                  Já escolheu o presente?
+                  Já sabe quem tirou. E o presente?
                 </h2>
-                <p className="text-xs sm:text-sm text-graphite-muted mt-0.5 leading-relaxed">
-                  Confira nossas sugestões por faixa de valor na página pública de presentes.
+                <p className="text-[13.5px] sm:text-sm text-graphite-muted mt-1 leading-relaxed">
+                  Confira ideias de presentes para diferentes orçamentos.
                 </p>
               </div>
             </div>
 
             <a
-              href="#/presentes"
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-2xl bg-pine hover:bg-pine-dark text-ivory font-bold text-sm whitespace-nowrap shadow-[0_6px_16px_rgba(23,84,59,0.2)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-pine/30"
+              href="/presentes"
+              onClick={(event) => {
+                if (
+                  event.defaultPrevented ||
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                props.onOpenGifts();
+              }}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-xl bg-pine hover:bg-pine-dark active:bg-[#0D3323] active:scale-[0.99] text-ivory font-bold text-sm whitespace-nowrap shadow-[0_6px_16px_rgba(23,84,59,0.22)] hover:shadow-[0_8px_20px_rgba(23,84,59,0.28)] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-pine/35"
             >
-              Ver sugestões de presentes
+              Encontrar um presente
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </a>
           </div>
         </section>
       )}
+
+      {/* Contribuição voluntária discreta via Pix após a revelação */}
+      {isOpened && <PixSupportCard placement="reveal" />}
     </div>
   );
 };
